@@ -20,6 +20,9 @@
         --cyan: #22d3ee;
         --cyan-strong: #06b6d4;
         --cyan-soft: rgba(34, 211, 238, 0.14);
+        --lime: #a3e635;
+        --lime-strong: #84cc16;
+        --lime-soft: rgba(163, 230, 53, 0.14);
         --ok: #34d399;
         --warn: #fbbf24;
         --bad: #f87171;
@@ -111,9 +114,9 @@
       .stat .k { font-size: 0.78rem; color: var(--ink-faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
       .stat .v { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
       .stat .v small { font-size: 0.85rem; font-weight: 600; color: var(--ink-dim); }
-      .stat.hero-stat { grid-column: span 2; border-color: var(--cyan-strong); background: var(--cyan-soft); }
+      .stat.hero-stat { grid-column: span 2; border-color: var(--lime-strong); background: var(--lime-soft); }
       @media (min-width: 640px) { .stat.hero-stat { grid-column: span 2; } }
-      .stat.hero-stat .v { font-size: 2.1rem; color: var(--cyan); }
+      .stat.hero-stat .v { font-size: 2.1rem; color: var(--lime); }
 
       .verdict { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.95rem; display: none; }
       .verdict.show { display: block; }
@@ -225,7 +228,7 @@
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
       }
       .rvm-bar .lab { font-size: 0.75rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
-      .rvm-bar .big { font-size: 1.45rem; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; line-height: 1.15; }
+      .rvm-bar .big { font-size: 1.45rem; font-weight: 800; color: var(--lime); font-variant-numeric: tabular-nums; line-height: 1.15; }
       .rvm-bar .big small { font-size: 0.85rem; color: var(--ink-dim); font-weight: 600; }
       .rvm-bar .side { text-align: right; font-size: 0.85rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; line-height: 1.35; }
       .rvm-bar .side b { color: var(--ink); }
