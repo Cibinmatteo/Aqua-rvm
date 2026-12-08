@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="AQUA RVM — calcolatore del consumo normalizzato in superficie (RVM/SAC) per subacquei. Versione HTML autonoma: funziona senza server e senza connessione." />
+    <link rel="icon" href="data:," />
+    <title>AQUA RVM — Versione HTML esportabile</title>
+    <style>
+      :root {
+        --bg: #04141d;
+        --bg-deep: #02090f;
+        --panel: #07222f;
+        --panel-2: #0a2c3d;
+        --line: #11455c;
+        --ink: #e6f6fb;
+        --ink-dim: #9dc6d4;
+        --ink-faint: #6f9dab;
+        --cyan: #22d3ee;
+        --cyan-strong: #06b6d4;
+        --cyan-soft: rgba(34, 211, 238, 0.14);
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --bad: #f87171;
+        --radius: 14px;
+        --bottom-padding: 0px;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(120% 60% at 50% -10%, #0b3d55 0%, var(--bg) 55%) fixed,
+          var(--bg);
+        color: var(--ink);
+        font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+        line-height: 1.5;
+        padding-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 8px; }
+
+      header.hero { padding: 10px 2px 4px; }
+      .hero h1 {
+        margin: 0 0 4px;
+        font-size: clamp(1.7rem, 6vw, 2.4rem);
+        letter-spacing: 0.01em;
+        font-weight: 800;
+      }
+      .hero h1 .accent { color: var(--cyan); }
+      .hero p { margin: 0; color: var(--ink-dim); max-width: 62ch; font-size: 0.98rem; }
+      section.card {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 18px 16px;
+        margin-top: 18px;
+      }
+      section.card h2 {
+        margin: 0 0 4px; font-size: 1.15rem; font-weight: 700;
+        display: flex; align-items: center; gap: 8px;
+      }
+      section.card h2 .dot {
+        width: 9px; height: 9px; border-radius: 50%;
+        background: var(--cyan); flex: none;
+        box-shadow: 0 0 10px var(--cyan);
+      }
+      .hint { color: var(--ink-dim); font-size: 0.9rem; margin: 0 0 12px; }
+
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+      .field label {
+        display: block; font-size: 0.82rem; font-weight: 600;
+        color: var(--ink-dim); margin-bottom: 5px;
+      }
+      .field .unit { color: var(--ink-faint); font-weight: 400; }
+      .field input, .field select {
+        width: 100%; min-height: 48px;
+        background: var(--bg-deep); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; font-size: 1.05rem; font-variant-numeric: tabular-nums;
+      }
+      .field input:focus, .field select:focus {
+        outline: 2px solid var(--cyan-strong); outline-offset: 1px; border-color: var(--cyan);
+      }
+      .field input.invalid { border-color: var(--bad); outline-color: var(--bad); }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+      .chip {
+        min-height: 36px; padding: 6px 12px;
+        border-radius: 999px; border: 1px solid var(--line);
+        background: transparent; color: var(--ink-dim);
+        font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      }
+      .chip[aria-pressed="true"] { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan-strong); }
+
+      .errors {
+        display: none; margin-top: 14px; padding: 12px 14px;
+        border: 1px solid var(--bad); border-radius: 10px;
+        background: rgba(248, 113, 113, 0.1); color: #fecaca;
+        font-size: 0.92rem;
+      }
+      .errors.show { display: block; }
+      .errors ul { margin: 4px 0 0; padding-left: 18px; }
+
+      .results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+      @media (min-width: 640px) { .results { grid-template-columns: repeat(4, 1fr); } }
+      .stat {
+        background: var(--bg-deep); border: 1px solid var(--line);
+        border-radius: 12px; padding: 12px;
+      }
+      .stat .k { font-size: 0.78rem; color: var(--ink-faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+      .stat .v { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .stat .v small { font-size: 0.85rem; font-weight: 600; color: var(--ink-dim); }
+      .stat.hero-stat { grid-column: span 2; border-color: var(--cyan-strong); background: var(--cyan-soft); }
+      @media (min-width: 640px) { .stat.hero-stat { grid-column: span 2; } }
+      .stat.hero-stat .v { font-size: 2.1rem; color: var(--cyan); }
+
+      .verdict { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.95rem; display: none; }
+      .verdict.show { display: block; }
+      .verdict b { font-weight: 700; }
+      .verdict.ok { border-color: var(--ok); background: rgba(52, 211, 153, 0.08); }
+      .verdict.mid { border-color: var(--cyan-strong); background: var(--cyan-soft); }
+      .verdict.warn { border-color: var(--warn); background: rgba(251, 191, 36, 0.08); }
+      .verdict.bad { border-color: var(--bad); background: rgba(248, 113, 113, 0.08); }
+
+      .formula {
+        margin-top: 14px; padding: 12px 14px;
+        background: var(--bg-deep); border: 1px dashed var(--line);
+        border-radius: 10px; font-size: 0.92rem; color: var(--ink-dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .formula code {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        color: var(--ink); font-size: 0.9rem; word-break: break-word;
+      }
+      .formula .step { margin-top: 6px; }
+
+      .presets { display: grid; gap: 10px; }
+      @media (min-width: 640px) { .presets { grid-template-columns: 1fr 1fr; } }
+      .preset {
+        text-align: left; width: 100%; cursor: pointer;
+        background: var(--bg-deep); border: 1px solid var(--line);
+        border-radius: 12px; padding: 13px 14px; color: var(--ink);
+        min-height: 48px;
+      }
+      .preset:hover, .preset:focus-visible { border-color: var(--cyan-strong); outline: none; }
+      .preset .name { font-weight: 700; font-size: 1rem; color: var(--cyan); display: block; margin-bottom: 4px; }
+      .preset .vals { font-size: 0.85rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; display: block; line-height: 1.55; }
+
+      .stage {
+        border: 1px solid var(--line); border-radius: 12px;
+        padding: 14px; margin-top: 12px; background: rgba(2, 9, 15, 0.45);
+      }
+      .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+      .stage-head .title { font-weight: 700; }
+      .stage-head .vol { color: var(--ink-faint); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+      .stage-result { margin-top: 10px; font-size: 0.95rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+      .stage-result b { color: var(--cyan); font-size: 1.1rem; }
+      .stage-error { color: #fca5a5; font-size: 0.88rem; margin-top: 8px; display: none; }
+      .stage-error.show { display: block; }
+
+      button.btn {
+        min-height: 48px; padding: 10px 18px;
+        border-radius: 10px; border: 1px solid var(--cyan-strong);
+        background: var(--cyan-strong); color: #03222e;
+        font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      }
+      button.btn.ghost { background: transparent; color: var(--cyan); }
+      button.btn.small { min-height: 40px; padding: 7px 13px; font-size: 0.88rem; }
+      button.btn.danger { border-color: var(--bad); color: #fca5a5; background: transparent; }
+      button.btn:active { transform: translateY(1px); }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .row.mt { margin-top: 14px; }
+
+      .profile-list { display: grid; gap: 10px; margin-top: 12px; }
+      .profile {
+        border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 14px; background: var(--bg-deep);
+      }
+      .profile .pname { font-weight: 700; font-size: 1rem; }
+      .profile .pmeta { color: var(--ink-faint); font-size: 0.83rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
+      .profile .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .profile .rename-row { display: none; gap: 8px; margin-top: 10px; }
+      .profile .rename-row.show { display: flex; }
+      .profile .rename-row input {
+        flex: 1; min-height: 40px; background: var(--panel); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.95rem;
+      }
+      .empty-note { color: var(--ink-faint); font-size: 0.92rem; margin-top: 10px; }
+      .save-row { display: flex; flex-wrap: wrap; gap: 10px; }
+      .save-row input {
+        flex: 1 1 200px; min-height: 48px;
+        background: var(--bg-deep); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; font-size: 1rem;
+      }
+      .flash { font-size: 0.9rem; color: var(--ok); min-height: 1.2em; margin-top: 8px; }
+
+      table.scale { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 8px; }
+      table.scale th, table.scale td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.scale th { color: var(--ink-faint); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+      table.scale td.range { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; }
+      table.scale tr.active td { background: var(--cyan-soft); }
+      .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
+
+      .disclaimer {
+        margin-top: 18px; padding: 14px 16px;
+        border: 1px solid var(--warn); border-radius: var(--radius);
+        background: rgba(251, 191, 36, 0.07);
+        font-size: 0.9rem; color: #fde68a;
+      }
+      .disclaimer b { color: var(--warn); }
+      footer.note { color: var(--ink-faint); font-size: 0.83rem; margin: 16px 2px 0; }
+
+      /* Barra RVM sempre visibile */
+      .rvm-bar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+        background: rgba(3, 20, 29, 0.96);
+        border-top: 1px solid var(--cyan-strong);
+        backdrop-filter: blur(6px);
+        padding: 10px 16px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .rvm-bar .inner {
+        max-width: 880px; margin: 0 auto;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      }
+      .rvm-bar .lab { font-size: 0.75rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+      .rvm-bar .big { font-size: 1.45rem; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; line-height: 1.15; }
+      .rvm-bar .big small { font-size: 0.85rem; color: var(--ink-dim); font-weight: 600; }
+      .rvm-bar .side { text-align: right; font-size: 0.85rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; line-height: 1.35; }
+      .rvm-bar .side b { color: var(--ink); }
+
+      @media print {
+        body { background: #fff; color: #000; padding-bottom: 0; }
+        .rvm-bar, .no-print { display: none !important; }
+        section.card, .stat, .stage, .profile { background: #fff; border-color: #999; color: #000; }
+        .hero p, .hint, .stat .k, .stat .v small, .formula, .profile .pmeta { color: #333; }
+        .stat .v, .stat.hero-stat .v, .rvm-bar .big { color: #000; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <h1>AQUA <span class="accent">RVM</span></h1>
+        <p>Calcolatore del consumo d'aria normalizzato in superficie (RVM, noto anche come SAC rate): inserisci i dati dell'immersione e ottieni consumo, autonomia utile sopra la riserva e valutazione del tuo ritmo respiratorio.</p>
+      </header>
+
+      <!-- PRESET -->
+      <section class="card" aria-labelledby="h-preset">
+        <h2 id="h-preset"><span class="dot"></span>Preset</h2>
+        <p class="hint">Ogni preset dichiara tutti i valori che imposta, pressioni incluse. Tocca un preset per caricarlo nel calcolatore.</p>
+        <div class="presets" id="presets"></div>
+      </section>
+
+      <!-- BACK GAS -->
+      <section class="card" aria-labelledby="h-backgas">
+        <h2 id="h-backgas"><span class="dot"></span>Back gas — immersione</h2>
+        <p class="hint">Dati della bombola principale. Il RVM è calcolato dal gas effettivamente consumato, riportato in superficie con la pressione ambiente media.</p>
+        <div class="grid">
+          <div class="field">
+            <label for="f-time">Tempo di fondo <span class="unit">(min)</span></label>
+            <input id="f-time" type="text" inputmode="decimal" autocomplete="off" value="45" />
+          </div>
+          <div class="field">
+            <label for="f-depth">Profondità media <span class="unit">(m)</span></label>
+            <input id="f-depth" type="text" inputmode="decimal" autocomplete="off" value="18" />
+          </div>
+          <div class="field">
+            <label for="f-vol">Volume bombola <span class="unit">(L)</span></label>
+            <input id="f-vol" type="text" inputmode="decimal" autocomplete="off" value="12" />
+            <div class="chips" id="vol-chips" role="group" aria-label="Volumi rapidi bombola">
+              <button type="button" class="chip" data-vol="10">10 L</button>
+              <button type="button" class="chip" data-vol="12">12 L</button>
+              <button type="button" class="chip" data-vol="15">15 L</button>
+              <button type="button" class="chip" data-vol="18">18 L</button>
+              <button type="button" class="chip" data-vol="24">2 × 12 L</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-start">Pressione iniziale <span class="unit">(bar)</span></label>
+            <input id="f-start" type="text" inputmode="decimal" autocomplete="off" value="200" />
+          </div>
+          <div class="field">
+            <label for="f-end">Pressione finale <span class="unit">(bar)</span></label>
+            <input id="f-end" type="text" inputmode="decimal" autocomplete="off" value="70" />
+          </div>
+          <div class="field">
+            <label for="f-reserve">Riserva da non usare <span class="unit">(bar)</span></label>
+            <input id="f-reserve" type="text" inputmode="decimal" autocomplete="off" value="50" />
+          </div>
+          <div class="field">
+            <label for="f-water">Colonna d'acqua</label>
+            <select id="f-water">
+              <option value="10" selected>Acqua salata — 10,0 m = 1 bar</option>
+              <option value="10.3">Acqua dolce — 10,3 m = 1 bar</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-autodepth">Profondità per l'autonomia <span class="unit">(m)</span></label>
+            <input id="f-autodepth" type="text" inputmode="decimal" autocomplete="off" value="18" />
+          </div>
+        </div>
+
+        <div class="errors" id="errors" role="alert"></div>
+
+        <div class="results" id="results">
+          <div class="stat hero-stat"><div class="k">RVM back gas</div><div class="v" id="r-rvm">—</div></div>
+          <div class="stat"><div class="k">Pressione media</div><div class="v" id="r-ata">—</div></div>
+          <div class="stat"><div class="k">Gas consumato</div><div class="v" id="r-gas">—</div></div>
+          <div class="stat"><div class="k">Gas sopra riserva</div><div class="v" id="r-usable">—</div></div>
+          <div class="stat"><div class="k">Autonomia utile</div><div class="v" id="r-autonomy">—</div></div>
+          <div class="stat"><div class="k">Consumo a profondità</div><div class="v" id="r-atdepth">—</div></div>
+        </div>
+
+        <div class="verdict" id="verdict"></div>
+
+        <div class="formula" id="formula">
+          <div><code>ATA = 1 + profondità media ÷ colonna d'acqua</code></div>
+          <div class="step"><code>RVM = (bar iniziali − bar finali) × volume bombola ÷ (tempo × ATA)</code></div>
+          <div class="step" id="formula-nums">Inserisci i dati per vedere il calcolo con i tuoi numeri.</div>
+        </div>
+      </section>
+
+      <!-- STAGE -->
+      <section class="card" aria-labelledby="h-stage">
+        <h2 id="h-stage"><span class="dot"></span>Bombole stage</h2>
+        <p class="hint">Ogni stage ha tempo, profondità media e RVM propri, calcolati separatamente dal back gas. Volumi dichiarati: S40 = 5,7 L · S80 = 11,1 L · S100 = 12,9 L · acciaio 7 L, 10 L, 12 L ai volumi nominali.</p>
+        <div id="stages"></div>
+        <div class="row mt no-print">
+          <button type="button" class="btn ghost" id="add-stage">+ Aggiungi stage</button>
+        </div>
+      </section>
+
+      <!-- SOGLIE -->
+      <section class="card" aria-labelledby="h-scale">
+        <h2 id="h-scale"><span class="dot"></span>Come leggere il RVM</h2>
+        <p class="hint">Soglie indicative per un subacqueo adulto in condizioni normali: servono a confrontare le tue immersioni tra loro, non sono limiti di sicurezza. Freddo, corrente, sforzo, assetto e attrezzatura possono alzare molto il consumo.</p>
+        <table class="scale">
+          <thead><tr><th>RVM (L/min)</th><th>Valutazione</th><th>Cosa significa</th></tr></thead>
+          <tbody id="scale-body">
+            <tr data-min="0" data-max="12"><td class="range"><span class="swatch" style="background:#34d399"></span>&lt; 12</td><td>Molto economico</td><td>Consumo basso: tipico di immersioni rilassate, poca attrezzatura, buona idrodinamica.</td></tr>
+            <tr data-min="12" data-max="16"><td class="range"><span class="swatch" style="background:#22d3ee"></span>12 – 16</td><td>Buono</td><td>Valore solido per la maggior parte delle immersioni ricreative e tecniche tranquille.</td></tr>
+            <tr data-min="16" data-max="20"><td class="range"><span class="swatch" style="background:#fbbf24"></span>16 – 20</td><td>Nella media</td><td>Comune con acqua fredda, muta stagna, corrente moderata o carico di attrezzatura.</td></tr>
+            <tr data-min="20" data-max="25"><td class="range"><span class="swatch" style="background:#fb923c"></span>20 – 25</td><td>Elevato</td><td>Vale la pena chiedersi perché: sforzo, freddo, stress o assetto da rivedere.</td></tr>
+            <tr data-min="25" data-max="999"><td class="range"><span class="swatch" style="background:#f87171"></span>&gt; 25</td><td>Molto elevato</td><td>Pianifica con margini ampi e lavora su rilassamento, pinneggiata e controllo dell'assetto.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- PROFILI -->
+      <section class="card" aria-labelledby="h-profiles">
+        <h2 id="h-profiles"><span class="dot"></span>Profili salvati sul dispositivo</h2>
+        <p class="hint">I profili restano in questo browser, su questo telefono o computer: non vengono inviati a nessun server e non si sincronizzano tra dispositivi. Esportando il file HTML, i profili restano nel browser in cui li hai creati.</p>
+        <div class="save-row no-print">
+          <input id="profile-name" type="text" placeholder="Nome del profilo, es. «Stagna inverno»" autocomplete="off" />
+          <button type="button" class="btn" id="save-profile">Salva profilo</button>
+        </div>
+        <div class="flash" id="profile-flash" aria-live="polite"></div>
+        <div class="profile-list" id="profile-list"></div>
+        <p class="empty-note" id="profile-empty">Nessun profilo salvato: compila il calcolatore e salvalo con un nome per ritrovarlo qui.</p>
+      </section>
+
+      <!-- RIEPILOGO -->
+      <section class="card no-print" aria-labelledby="h-summary">
+        <h2 id="h-summary"><span class="dot"></span>Riepilogo dell'immersione</h2>
+        <p class="hint">Scarica un file di testo con tutti i dati e i risultati, da conservare o allegare al tuo logbook.</p>
+        <div class="row">
+          <button type="button" class="btn" id="download-summary">Scarica riepilogo (.txt)</button>
+          <button type="button" class="btn ghost" id="copy-summary">Copia riepilogo</button>
+        </div>
+        <div class="flash" id="summary-flash" aria-live="polite"></div>
+      </section>
+
+      <div class="disclaimer">
+        <b>Avvertenza di sicurezza.</b> AQUA RVM è uno strumento di calcolo e pianificazione: non sostituisce la formazione, le procedure della tua didattica né il giudizio in acqua. L'RVM varia con freddo, corrente, sforzo, stress e attrezzatura: pianifica sempre con una riserva adeguata e verifica i dati prima di immergerti.
+      </div>
+
+      <footer class="note">Versione HTML esportabile: un unico file, nessun server, nessuna risorsa esterna. Numeri mostrati con virgola decimale italiana.</footer>
+    </div>
+
+    <!-- Barra RVM sempre visibile -->
+    <div class="rvm-bar" role="status" aria-label="RVM corrente">
+      <div class="inner">
+        <div>
+          <div class="lab">RVM back gas</div>
+          <div class="big" id="bar-rvm">—</div>
+        </div>
+        <div class="side" id="bar-side">Autonomia utile: <b>—</b></div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var LS_KEY = "aqua-rvm-profili-v1";
+
+      /* ---------- Formattazione italiana ---------- */
+      function fmt(n, dec) {
+        if (n === null || n === undefined || !isFinite(n)) return "—";
+        return n.toLocaleString("it-IT", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+      function parseNum(str) {
+        if (typeof str !== "string") return NaN;
+        var s = str.trim().replace(/\s/g, "").replace(",", ".");
+        if (s === "") return NaN;
+        var v = Number(s);
+        return isFinite(v) ? v : NaN;
+      }
+      function $(id) { return document.getElementById(id); }
+
+      /* ---------- Volumi stage dichiarati ---------- */
+      var STAGE_TYPES = [
+        { id: "S40", label: "S40 (alluminio)", vol: 5.7 },
+        { id: "S80", label: "S80 (alluminio)", vol: 11.1 },
+        { id: "S100", label: "S100 (alluminio)", vol: 12.9 },
+        { id: "7L", label: "7 L (acciaio)", vol: 7 },
+        { id: "10L", label: "10 L (acciaio)", vol: 10 },
+        { id: "12L", label: "12 L (acciaio)", vol: 12 }
+      ];
+
+      /* ---------- Preset (tutti i valori dichiarati) ---------- */
+      var PRESETS = [
+        {
+          name: "Ricreativa tranquilla",
+          desc: "Tempo 45 min · prof. media 18 m · bombola 12 L · 200 → 70 bar · riserva 50 bar · acqua salata · autonomia a 18 m · nessuno stage",
+          data: { time: 45, depth: 18, vol: 12, start: 200, end: 70, reserve: 50, water: "10", autodepth: 18, stages: [] }
+        },
+        {
+          name: "Ricreativa profonda",
+          desc: "Tempo 35 min · prof. media 30 m · bombola 15 L · 200 → 60 bar · riserva 50 bar · acqua salata · autonomia a 30 m · nessuno stage",
+          data: { time: 35, depth: 30, vol: 15, start: 200, end: 60, reserve: 50, water: "10", autodepth: 30, stages: [] }
+        },
+        {
+          name: "Lago, acqua fredda",
+          desc: "Tempo 40 min · prof. media 22 m · bombola 15 L · 210 → 80 bar · riserva 60 bar · acqua dolce · autonomia a 22 m · nessuno stage",
+          data: { time: 40, depth: 22, vol: 15, start: 210, end: 80, reserve: 60, water: "10.3", autodepth: 22, stages: [] }
+        },
+        {
+          name: "Tecnica con stage S80",
+          desc: "Tempo 60 min · prof. media 40 m · bibombola 2 × 12 L (24 L) · 200 → 90 bar · riserva 70 bar · acqua salata · autonomia a 40 m · stage S80 11,1 L: 30 min, 21 m, 190 → 80 bar",
+          data: { time: 60, depth: 40, vol: 24, start: 200, end: 90, reserve: 70, water: "10", autodepth: 40,
+                  stages: [ { type: "S80", time: 30, depth: 21, start: 190, end: 80 } ] }
+        }
+      ];
+
+      /* ---------- Stato stage ---------- */
+      var stageSeq = 0;
+
+      function stageVolume(typeId) {
+        for (var i = 0; i < STAGE_TYPES.length; i++) if (STAGE_TYPES[i].id === typeId) return STAGE_TYPES[i].vol;
+        return NaN;
+      }
+
+      function addStage(data) {
+        stageSeq++;
+        var wrap = document.createElement("div");
+        wrap.className = "stage";
+        wrap.dataset.stageId = String(stageSeq);
+        var options = STAGE_TYPES.map(function (t) {
+          var sel = data && data.type === t.id ? " selected" : "";
+          return '<option value="' + t.id + '"' + sel + ">" + t.label + " — " + fmt(t.vol, 1) + " L</option>";
+        }).join("");
+        wrap.innerHTML =
+          '<div class="stage-head"><span class="title">Stage ' + stageSeq + '</span>' +
+          '<span class="vol"></span>' +
+          '<button type="button" class="btn danger small no-print" data-act="remove">Rimuovi</button></div>' +
+          '<div class="grid">' +
+          '<div class="field"><label>Tipo e volume</label><select data-f="type">' + options + "</select></div>" +
+          '<div class="field"><label>Tempo <span class="unit">(min)</span></label><input data-f="time" type="text" inputmode="decimal" autocomplete="off" value="' + (data ? data.time : 20) + '"></div>' +
+          '<div class="field"><label>Profondità media <span class="unit">(m)</span></label><input data-f="depth" type="text" inputmode="decimal" autocomplete="off" value="' + (data ? data.depth : 21) + '"></div>' +
+          '<div class="field"><label>Pressione iniziale <span class="unit">(bar)</span></label><input data-f="start" type="text" inputmode="decimal" autocomplete="off" value="' + (data ? data.start : 190) + '"></div>' +
+          '<div class="field"><label>Pressione finale <span class="unit">(bar)</span></label><input data-f="end" type="text" inputmode="decimal" autocomplete="off" value="' + (data ? data.end : 90) + '"></div>' +
+          "</div>" +
+          '<div class="stage-error"></div>' +
+          '<div class="stage-result">RVM stage: <b>—</b></div>';
+        $("stages").appendChild(wrap);
+        wrap.querySelector('[data-act="remove"]').addEventListener("click", function () {
+          wrap.remove(); recalc();
+        });
+        var inputs = wrap.querySelectorAll("input, select");
+        for (var i = 0; i < inputs.length; i++) {
+          inputs[i].addEventListener("input", recalc);
+          inputs[i].addEventListener("change", recalc);
+        }
+        updateStageHead(wrap);
+        return wrap;
+      }
+
+      function updateStageHead(wrap) {
+        var type = wrap.querySelector('[data-f="type"]').value;
+        wrap.querySelector(".vol").textContent = "Volume dichiarato: " + fmt(stageVolume(type), 1) + " L";
+      }
+
+      function readStage(wrap) {
+        var type = wrap.querySelector('[data-f="type"]').value;
+        return {
+          type: type,
+          vol: stageVolume(type),
+          time: parseNum(wrap.querySelector('[data-f="time"]').value),
+          depth: parseNum(wrap.querySelector('[data-f="depth"]').value),
+          start: parseNum(wrap.querySelector('[data-f="start"]').value),
+          end: parseNum(wrap.querySelector('[data-f="end"]').value)
+        };
+      }
+
+      function calcStage(wrap, waterCol) {
+        var s = readStage(wrap);
+        var errEl = wrap.querySelector(".stage-error");
+        var resEl = wrap.querySelector(".stage-result");
+        updateStageHead(wrap);
+        var errs = [];
+        if (isNaN(s.time) || isNaN(s.depth) || isNaN(s.start) || isNaN(s.end)) errs.push("Compila tutti i campi dello stage.");
+        else {
+          if (s.time < 1 || s.time > 600) errs.push("Tempo stage fuori intervallo (1–600 min).");
+          if (s.depth < 0 || s.depth > 150) errs.push("Profondità stage fuori intervallo (0–150 m).");
+          if (s.start < 1 || s.start > 350 || s.end < 0 || s.end > 350) errs.push("Pressioni stage fuori intervallo (0–350 bar).");
+          if (s.end >= s.start) errs.push("La pressione finale dello stage deve essere minore di quella iniziale.");
+        }
+        if (errs.length) {
+          errEl.textContent = errs.join(" ");
+          errEl.classList.add("show");
+          resEl.innerHTML = "RVM stage: <b>—</b>";
+          return null;
+        }
+        errEl.classList.remove("show");
+        var ata = 1 + s.depth / waterCol;
+        var gas = (s.start - s.end) * s.vol;
+        var rvm = gas / (s.time * ata);
+        resEl.innerHTML = "RVM stage: <b>" + fmt(rvm, 1) + " L/min</b> · ATA " + fmt(ata, 2) + " · gas consumato " + fmt(gas, 0) + " L";
+        return { data: s, ata: ata, gas: gas, rvm: rvm };
+      }
+
+      /* ---------- Calcolo back gas ---------- */
+      var lastResult = null;
+
+      function readMain() {
+        return {
+          time: parseNum($("f-time").value),
+          depth: parseNum($("f-depth").value),
+          vol: parseNum($("f-vol").value),
+          start: parseNum($("f-start").value),
+          end: parseNum($("f-end").value),
+          reserve: parseNum($("f-reserve").value),
+          water: parseNum($("f-water").value),
+          autodepth: parseNum($("f-autodepth").value)
+        };
+      }
+
+      function validateMain(d) {
+        var errs = [];
+        var missing = [];
+        if (isNaN(d.time)) missing.push("tempo di fondo");
+        if (isNaN(d.depth)) missing.push("profondità media");
+        if (isNaN(d.vol)) missing.push("volume bombola");
+        if (isNaN(d.start)) missing.push("pressione iniziale");
+        if (isNaN(d.end)) missing.push("pressione finale");
+        if (isNaN(d.reserve)) missing.push("riserva");
+        if (isNaN(d.autodepth)) missing.push("profondità per l'autonomia");
+        if (missing.length) errs.push("Campi vuoti o non numerici: " + missing.join(", ") + ".");
+        if (!isNaN(d.time) && (d.time < 1 || d.time > 600)) errs.push("Tempo fuori intervallo: usa un valore tra 1 e 600 minuti.");
+        if (!isNaN(d.depth) && (d.depth < 0 || d.depth > 150)) errs.push("Profondità media fuori intervallo: usa un valore tra 0 e 150 m.");
+        if (!isNaN(d.vol) && (d.vol < 1 || d.vol > 60)) errs.push("Volume bombola fuori intervallo: usa un valore tra 1 e 60 L.");
+        if (!isNaN(d.start) && (d.start < 1 || d.start > 350)) errs.push("Pressione iniziale fuori intervallo: usa un valore tra 1 e 350 bar.");
+        if (!isNaN(d.end) && (d.end < 0 || d.end > 350)) errs.push("Pressione finale fuori intervallo: usa un valore tra 0 e 350 bar.");
+        if (!isNaN(d.start) && !isNaN(d.end) && d.end >= d.start) errs.push("La pressione finale (" + fmt(d.end, 0) + " bar) deve essere minore di quella iniziale (" + fmt(d.start, 0) + " bar): se hai consumato gas, i bar finali non possono essere uguali o maggiori.");
+        if (!isNaN(d.reserve) && (d.reserve < 0 || d.reserve > 350)) errs.push("Riserva fuori intervallo: usa un valore tra 0 e 350 bar.");
+        if (!isNaN(d.reserve) && !isNaN(d.start) && d.reserve >= d.start) errs.push("La riserva deve essere minore della pressione iniziale, altrimenti non resta gas utilizzabile.");
+        if (!isNaN(d.autodepth) && (d.autodepth < 0 || d.autodepth > 150)) errs.push("Profondità per l'autonomia fuori intervallo: usa un valore tra 0 e 150 m.");
+        return errs;
+      }
+
+      function verdictFor(rvm) {
+        if (rvm < 12) return { cls: "ok", label: "Molto economico", text: "Consumo molto basso: ottimo controllo di respiro e assetto." };
+        if (rvm < 16) return { cls: "mid", label: "Buono", text: "Un valore solido, in linea con immersioni tranquille e ben gestite." };
+        if (rvm < 20) return { cls: "warn", label: "Nella media", text: "Valore comune, spesso legato a freddo, corrente o attrezzatura pesante." };
+        if (rvm < 25) return { cls: "warn", label: "Elevato", text: "Consumo alto: controlla sforzo, assetto e stress durante l'immersione." };
+        return { cls: "bad", label: "Molto elevato", text: "Pianifica con margini ampi e lavora su rilassamento e pinneggiata." };
+      }
+
+      function recalc() {
+        var d = readMain();
+        var errs = validateMain(d);
+        var errBox = $("errors");
+        var stageWraps = $("stages").querySelectorAll(".stage");
+        var stageResults = [];
+        var i;
+        for (i = 0; i < stageWraps.length; i++) {
+          var sr = calcStage(stageWraps[i], isNaN(d.water) ? 10 : d.water);
+          if (sr) stageResults.push(sr);
+        }
+
+        if (errs.length) {
+          errBox.innerHTML = "<b>Non riesco a calcolare:</b><ul>" + errs.map(function (e) { return "<li>" + e + "</li>"; }).join("") + "</ul>";
+          errBox.classList.add("show");
+          $("r-rvm").textContent = "—";
+          $("r-ata").textContent = "—";
+          $("r-gas").textContent = "—";
+          $("r-usable").textContent = "—";
+          $("r-autonomy").textContent = "—";
+          $("r-atdepth").textContent = "—";
+          $("verdict").className = "verdict";
+          $("verdict").textContent = "";
+          $("formula-nums").textContent = "Correggi i dati per vedere il calcolo con i tuoi numeri.";
+          $("bar-rvm").textContent = "—";
+          $("bar-side").innerHTML = "Autonomia utile: <b>—</b>";
+          lastResult = null;
+          markScale(null);
+          return;
+        }
+        errBox.classList.remove("show");
+        errBox.innerHTML = "";
+
+        var ata = 1 + d.depth / d.water;
+        var gas = (d.start - d.end) * d.vol;
+        var rvm = gas / (d.time * ata);
+        var usableGas = (d.start - d.reserve) * d.vol;
+        var ataAuto = 1 + d.autodepth / d.water;
+        var rateAtDepth = rvm * ataAuto;
+        var autonomy = usableGas / rateAtDepth;
+
+        $("r-rvm").innerHTML = fmt(rvm, 1) + " <small>L/min</small>";
+        $("r-ata").innerHTML = fmt(ata, 2) + " <small>ATA</small>";
+        $("r-gas").innerHTML = fmt(gas, 0) + " <small>L</small>";
+        $("r-usable").innerHTML = fmt(usableGas, 0) + " <small>L</small>";
+        $("r-autonomy").innerHTML = fmt(autonomy, 0) + " <small>min a " + fmt(d.autodepth, 0) + " m</small>";
+        $("r-atdepth").innerHTML = fmt(rateAtDepth, 1) + " <small>L/min</small>";
+
+        var v = verdictFor(rvm);
+        var verdict = $("verdict");
+        verdict.className = "verdict show " + v.cls;
+        verdict.innerHTML = "<b>" + v.label + ".</b> " + v.text;
+
+        $("formula-nums").innerHTML =
+          "<code>ATA = 1 + " + fmt(d.depth, 1) + " ÷ " + fmt(d.water, 1) + " = " + fmt(ata, 2) + "</code><br>" +
+          "<code>RVM = (" + fmt(d.start, 0) + " − " + fmt(d.end, 0) + ") × " + fmt(d.vol, 1) + " ÷ (" + fmt(d.time, 0) + " × " + fmt(ata, 2) + ") = " + fmt(rvm, 1) + " L/min</code><br>" +
+          "<code>Autonomia = (" + fmt(d.start, 0) + " − " + fmt(d.reserve, 0) + " bar di riserva) × " + fmt(d.vol, 1) + " L ÷ (" + fmt(rvm, 1) + " × " + fmt(ataAuto, 2) + " ATA) = " + fmt(autonomy, 0) + " min</code>";
+
+        $("bar-rvm").innerHTML = fmt(rvm, 1) + " <small>L/min</small>";
+        var sideHtml = "Autonomia utile: <b>" + fmt(autonomy, 0) + " min</b> a " + fmt(d.autodepth, 0) + " m";
+        if (stageResults.length) {
+          sideHtml += "<br>Stage: <b>" + stageResults.map(function (s) { return fmt(s.rvm, 1); }).join(" · ") + " L/min</b>";
+        }
+        $("bar-side").innerHTML = sideHtml;
+
+        markScale(rvm);
+        lastResult = { main: d, ata: ata, gas: gas, rvm: rvm, usableGas: usableGas, autonomy: autonomy, ataAuto: ataAuto, rateAtDepth: rateAtDepth, stages: stageResults };
+        syncVolChips();
+      }
+
+      function markScale(rvm) {
+        var rows = $("scale-body").querySelectorAll("tr");
+        for (var i = 0; i < rows.length; i++) {
+          var min = parseFloat(rows[i].dataset.min), max = parseFloat(rows[i].dataset.max);
+          rows[i].classList.toggle("active", rvm !== null && rvm >= min && rvm < max);
+        }
+      }
+
+      function syncVolChips() {
+        var v = parseNum($("f-vol").value);
+        var chips = $("vol-chips").querySelectorAll(".chip");
+        for (var i = 0; i < chips.length; i++) {
+          chips[i].setAttribute("aria-pressed", String(parseFloat(chips[i].dataset.vol) === v));
+        }
+      }
+
+      /* ---------- Preset UI ---------- */
+      function renderPresets() {
+        var box = $("presets");
+        PRESETS.forEach(function (p) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "preset";
+          b.innerHTML = '<span class="name">' + p.name + '</span><span class="vals">' + p.desc + "</span>";
+          b.addEventListener("click", function () { applyData(p.data); flash("profile-flash", "Preset «" + p.name + "» caricato."); });
+          box.appendChild(b);
+        });
+      }
+
+      function applyData(data) {
+        $("f-time").value = String(data.time).replace(".", ",");
+        $("f-depth").value = String(data.depth).replace(".", ",");
+        $("f-vol").value = String(data.vol).replace(".", ",");
+        $("f-start").value = String(data.start).replace(".", ",");
+        $("f-end").value = String(data.end).replace(".", ",");
+        $("f-reserve").value = String(data.reserve).replace(".", ",");
+        $("f-water").value = String(data.water);
+        $("f-autodepth").value = String(data.autodepth).replace(".", ",");
+        $("stages").innerHTML = "";
+        stageSeq = 0;
+        (data.stages || []).forEach(function (s) { addStage(s); });
+        recalc();
+      }
+
+      function collectData() {
+        var d = readMain();
+        var stages = [];
+        var wraps = $("stages").querySelectorAll(".stage");
+        for (var i = 0; i < wraps.length; i++) {
+          var s = readStage(wraps[i]);
+          stages.push({ type: s.type, time: s.time, depth: s.depth, start: s.start, end: s.end });
+        }
+        return { time: d.time, depth: d.depth, vol: d.vol, start: d.start, end: d.end, reserve: d.reserve, water: String(d.water), autodepth: d.autodepth, stages: stages };
+      }
+
+      /* ---------- Profili locali (localStorage) ---------- */
+      function loadProfiles() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          var arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+      function saveProfiles(list) {
+        try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) { /* storage non disponibile */ }
+      }
+      function flash(id, msg) {
+        var el = $(id);
+        el.textContent = msg;
+        setTimeout(function () { if (el.textContent === msg) el.textContent = ""; }, 4000);
+      }
+
+      function renderProfiles() {
+        var list = loadProfiles();
+        var box = $("profile-list");
+        box.innerHTML = "";
+        $("profile-empty").style.display = list.length ? "none" : "block";
+        list.forEach(function (p, idx) {
+          var div = document.createElement("div");
+          div.className = "profile";
+          var d = p.data || {};
+          var meta = "RVM " + (p.rvm != null ? fmt(p.rvm, 1) + " L/min" : "—") +
+            " · " + fmt(d.time, 0) + " min · " + fmt(d.depth, 0) + " m · " + fmt(d.vol, 1) + " L · " +
+            fmt(d.start, 0) + " → " + fmt(d.end, 0) + " bar" +
+            (d.stages && d.stages.length ? " · " + d.stages.length + " stage" : "") +
+            (p.savedAt ? " · salvato il " + p.savedAt : "");
+          div.innerHTML =
+            '<div class="pname"></div><div class="pmeta">' + meta + "</div>" +
+            '<div class="actions no-print">' +
+            '<button type="button" class="btn small" data-act="load">Carica</button>' +
+            '<button type="button" class="btn ghost small" data-act="overwrite">Sovrascrivi</button>' +
+            '<button type="button" class="btn ghost small" data-act="rename">Rinomina</button>' +
+            '<button type="button" class="btn danger small" data-act="del">Elimina</button></div>' +
+            '<div class="rename-row"><input type="text" aria-label="Nuovo nome del profilo"><button type="button" class="btn small" data-act="rename-ok">OK</button></div>';
+          div.querySelector(".pname").textContent = p.name;
+          div.querySelector('[data-act="load"]').addEventListener("click", function () {
+            applyData(p.data);
+            flash("profile-flash", "Profilo «" + p.name + "» caricato.");
+          });
+          div.querySelector('[data-act="overwrite"]').addEventListener("click", function () {
+            var all = loadProfiles();
+            all[idx].data = collectData();
+            all[idx].rvm = lastResult ? lastResult.rvm : null;
+            all[idx].savedAt = new Date().toLocaleDateString("it-IT");
+            saveProfiles(all); renderProfiles();
+            flash("profile-flash", "Profilo «" + p.name + "» aggiornato con i valori attuali.");
+          });
+          var renameRow = div.querySelector(".rename-row");
+          var renameInput = renameRow.querySelector("input");
+          div.querySelector('[data-act="rename"]').addEventListener("click", function () {
+            renameInput.value = p.name;
+            renameRow.classList.add("show");
+            renameInput.focus();
+          });
+          div.querySelector('[data-act="rename-ok"]').addEventListener("click", function () {
+            var nn = renameInput.value.trim();
+            if (!nn) { flash("profile-flash", "Il nome non può essere vuoto."); return; }
+            var all = loadProfiles();
+            all[idx].name = nn;
+            saveProfiles(all); renderProfiles();
+            flash("profile-flash", "Profilo rinominato in «" + nn + "».");
+          });
+          div.querySelector('[data-act="del"]').addEventListener("click", function () {
+            var all = loadProfiles();
+            var removed = all.splice(idx, 1)[0];
+            saveProfiles(all); renderProfiles();
+            flash("profile-flash", "Profilo «" + (removed ? removed.name : "") + "» eliminato.");
+          });
+          box.appendChild(div);
+        });
+      }
+
+      $("save-profile").addEventListener("click", function () {
+        var name = $("profile-name").value.trim();
+        if (!name) { flash("profile-flash", "Scrivi un nome per il profilo prima di salvarlo."); $("profile-name").focus(); return; }
+        var list = loadProfiles();
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].name.toLowerCase() === name.toLowerCase()) {
+            flash("profile-flash", "Esiste già un profilo «" + name + "»: usa «Sovrascrivi» su quel profilo per aggiornarlo.");
+            return;
+          }
+        }
+        list.push({ name: name, data: collectData(), rvm: lastResult ? lastResult.rvm : null, savedAt: new Date().toLocaleDateString("it-IT") });
+        saveProfiles(list);
+        $("profile-name").value = "";
+        renderProfiles();
+        flash("profile-flash", "Profilo «" + name + "» salvato su questo dispositivo.");
+      });
+
+      /* ---------- Riepilogo ---------- */
+      function buildSummary() {
+        if (!lastResult) return "AQUA RVM — Riepilogo\n\nDati non validi: correggi gli errori nel calcolatore e riprova.";
+        var d = lastResult.main;
+        var lines = [];
+        lines.push("AQUA RVM — Riepilogo immersione");
+        lines.push("Data: " + new Date().toLocaleDateString("it-IT"));
+        lines.push("");
+        lines.push("BACK GAS");
+        lines.push("Tempo di fondo: " + fmt(d.time, 0) + " min");
+        lines.push("Profondità media: " + fmt(d.depth, 1) + " m (" + (d.water === 10.3 ? "acqua dolce, 10,3 m/bar" : "acqua salata, 10,0 m/bar") + ")");
+        lines.push("Bombola: " + fmt(d.vol, 1) + " L");
+        lines.push("Pressioni: " + fmt(d.start, 0) + " → " + fmt(d.end, 0) + " bar (riserva " + fmt(d.reserve, 0) + " bar)");
+        lines.push("Pressione ambiente media: " + fmt(lastResult.ata, 2) + " ATA");
+        lines.push("Gas consumato: " + fmt(lastResult.gas, 0) + " L");
+        lines.push("RVM: " + fmt(lastResult.rvm, 1) + " L/min — " + verdictFor(lastResult.rvm).label);
+        lines.push("Gas sopra riserva: " + fmt(lastResult.usableGas, 0) + " L");
+        lines.push("Autonomia utile a " + fmt(d.autodepth, 0) + " m: " + fmt(lastResult.autonomy, 0) + " min (consumo a quella profondità " + fmt(lastResult.rateAtDepth, 1) + " L/min)");
+        if (lastResult.stages.length) {
+          lines.push("");
+          lines.push("STAGE");
+          lastResult.stages.forEach(function (s, i) {
+            lines.push("Stage " + (i + 1) + " " + s.data.type + " (" + fmt(s.data.vol, 1) + " L): " + fmt(s.data.time, 0) + " min a " + fmt(s.data.depth, 1) + " m, " + fmt(s.data.start, 0) + " → " + fmt(s.data.end, 0) + " bar — RVM " + fmt(s.rvm, 1) + " L/min, gas " + fmt(s.gas, 0) + " L");
+          });
+        }
+        lines.push("");
+        lines.push("Nota: strumento di pianificazione; verifica sempre i dati e pianifica con riserva adeguata.");
+        return lines.join("\n");
+      }
+
+      $("download-summary").addEventListener("click", function () {
+        var blob = new Blob([buildSummary()], { type: "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "aqua-rvm-riepilogo.txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        flash("summary-flash", "Riepilogo scaricato.");
+      });
+      $("copy-summary").addEventListener("click", function () {
+        var txt = buildSummary();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { flash("summary-flash", "Riepilogo copiato negli appunti."); }, function () { flash("summary-flash", "Copia non riuscita: usa «Scarica riepilogo»."); });
+        } else {
+          flash("summary-flash", "Copia non supportata qui: usa «Scarica riepilogo».");
+        }
+      });
+
+      /* ---------- Eventi principali ---------- */
+      ["f-time", "f-depth", "f-vol", "f-start", "f-end", "f-reserve", "f-autodepth"].forEach(function (id) {
+        $(id).addEventListener("input", recalc);
+      });
+      $("f-water").addEventListener("change", recalc);
+      $("vol-chips").addEventListener("click", function (e) {
+        var b = e.target.closest(".chip");
+        if (!b) return;
+        $("f-vol").value = b.dataset.vol;
+        recalc();
+      });
+      $("add-stage").addEventListener("click", function () { addStage(); recalc(); });
+
+      /* ---------- Avvio ---------- */
+      renderPresets();
+      renderProfiles();
+      recalc();
+    </script>
+  </body>
+</html>
